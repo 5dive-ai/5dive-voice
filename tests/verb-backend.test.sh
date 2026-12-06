@@ -103,8 +103,8 @@ fi
 
 echo "== the help text carries the caveat a user cannot discover alone =="
 h=$(run --help 2>&1)
-t_has "help names the Russian/Ukrainian gap in the most accurate English model" "$h" "Ukrainian"
-t_has "help says the default model does cover Russian" "$h" "Russian"
+t_has "help names the ru/Ukrainian gap in the most accurate English model" "$h" "Ukrainian"
+t_has "help says the default model does cover ru" "$h" "99+ languages, ru"
 t_has "help is honest that 'local' speaking is not local" "$h" "Microsoft"
 
 echo "== DIVE-5043: voice's own OpenRouter key wins, else the box's shared one =="

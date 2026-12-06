@@ -191,7 +191,7 @@ PY
   t_eq "stt_language=ru lands" "$rc:$out" "0:stt_language: ru"
   t_eq "...reads back" "$(run config get stt_language)" "ru"
   t_eq "...and the engine sends it" "$(. "$LIB"; voice_stt_language)" "ru"
-  for bad in Russian RU r ru-RU 'ru;id' russ; do
+  for bad in German RU r ru-RU 'ru;id' russ; do
     out=$(run config set stt_language "$bad" 2>&1); rc=$?
     t_eq "refuses stt_language=[$bad] (rc 2)" "$rc" "2"
   done

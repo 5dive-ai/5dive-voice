@@ -109,7 +109,7 @@ t_has "...naming the colleague, not a command for the owner" "$out" "5dive agent
 t_no "...and never the old 'Run: sudo' line" "$out" "Run: sudo"
 
 echo "== a bad value is refused before sudo is even asked =="
-out=$(run yes team config set stt_language russian 2>&1); rc=$?
+out=$(run yes team config set stt_language german 2>&1); rc=$?
 t_eq "rc 2" "$rc" "2"
 t_eq "...and sudo was never asked" "$(wc -l < "$LOG" | tr -d ' ')" "0"
 

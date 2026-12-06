@@ -102,7 +102,7 @@ DIVE-7034); everything apt, pip and systemd print goes to
 step that fails prints its error and the end of that log.
 
 A Telegram voice note is heard in its chat's language (1.11.0, DIVE-6872). Left
-to guess, whisper `base` heard a noisy two-second Russian «да, давай» as "That,
+to guess, whisper `base` heard a noisy two-second Cyrillic «да, давай» as "That,
 that way."; told the language, it heard it word for word. When the owner has
 not set `stt_language`, `5dive-transcribe` now reads the language the telegram
 plugin keeps for the chat (`lite-lang`, beside the note's `inbox/`) and passes
@@ -242,7 +242,7 @@ sudo 5dive voice config set stt_language ru    # a language code; auto detects a
 sudo 5dive voice config set stt_fast 1         # one reading instead of five; 0 turns it off
 ```
 
-A 20-second Russian note took about 5.2 s on the defaults and about 3.4 s with
+A 20-second ru note took about 5.2 s on the defaults and about 3.4 s with
 both set. `stt_fast` needs a `whisper-service` that reads `beam_size`: setup and
 the nightly restart a running service onto new code when it changes, and
 `config set stt_fast 1` says so when the running one is older. Do not edit the
@@ -287,8 +287,8 @@ sudo 5dive voice config set tts_voice nova
 ```
 
 - `stt_model` — default `openai/whisper-large-v3-turbo`. 99+ languages,
-  **Russian among them**. `meta/muse-voice-transcribe-1.0` is the most accurate
-  option in English (3.1% streaming WER), but **Russian and Ukrainian are not
+  **ru among them**. `meta/muse-voice-transcribe-1.0` is the most accurate
+  option in English (3.1% streaming WER), but **ru and Ukrainian are not
   among its 25 validated languages** and code-switched speech scores badly on
   it. Pick it only if your audio is English.
 - `tts_model` — default `microsoft/mai-voice-2-flash`, the official successor of
@@ -323,7 +323,7 @@ its own (DIVE-5443). Before, every agent on a box spoke `en-US-AriaNeural`.
   skips voices another agent on the box already holds, so two agents share a
   voice only when the box has more agents than the pool has voices. A new agent
   never moves an older agent's voice.
-- **A Russian or Ukrainian reply** is spoken by that language's voice of the
+- **A ru or Ukrainian reply** is spoken by that language's voice of the
   agent's gender (`ru-RU-DmitryNeural`/`SvetlanaNeural`,
   `uk-UA-OstapNeural`/`PolinaNeural`). The language comes from the reply text.
 - **Precedence:** `--voice=`, then an `edge_voice=` line you write in the config
