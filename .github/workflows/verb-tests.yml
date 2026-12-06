@@ -21,6 +21,7 @@ on:
       - 'tests/speak-retry.test.sh'
       - 'tests/edge-heal.test.sh'
       - 'tests/speak-key-fallback.test.sh'
+      - 'tests/persona-home.test.sh'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
   push:
@@ -38,6 +39,7 @@ on:
       - 'tests/speak-retry.test.sh'
       - 'tests/edge-heal.test.sh'
       - 'tests/speak-key-fallback.test.sh'
+      - 'tests/persona-home.test.sh'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
 
@@ -281,6 +283,21 @@ jobs:
         run: bash -n tests/speak-key-fallback.test.sh
       - name: a failing key costs the paid voice, not the voice note; it goes red without the fallback
         run: bash tests/speak-key-fallback.test.sh
+
+  # DIVE-10000: an agent's persona voice is read from its own passwd home, not
+  # from CLAUDE_CONFIG_DIR (profile.d points that at claude's folder for every
+  # login shell). A staged passwd, no network; the battery carries its own
+  # negative control (the pre-fix lookup line must turn arms 1/2 red).
+  persona-home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: python3 yaml, which reads the persona
+        run: python3 -c 'import yaml' || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml; }
+      - name: the battery parses
+        run: bash -n tests/persona-home.test.sh
+      - name: the caller's own persona voice wins over a shared CLAUDE_CONFIG_DIR; red on the pre-fix lookup
+        run: bash tests/persona-home.test.sh
 
   # DIVE-7559: local-only mode (/etc/5dive/local-only). Nothing may leave the
   # office: speaking is off (both voices are online), hearing stays on this box,
