@@ -222,6 +222,14 @@ warning and still transcribes** — the alternative is dropping a message someon
 already sent. The fallback is deliberately one-way: a box configured `local`
 never reaches the network, even with a key sitting on disk.
 
+A key that is present but **fails** on a reply (OpenRouter's 402 once a capped
+key runs low, an outage) costs that reply its paid voice, not its voice note:
+5dive-speak speaks it in the free voice (edge-tts, the agent's own Microsoft
+voice) and says so in one line. `backend` stays `openrouter`, so the next reply
+tries the key again and is back on it as soon as it works. The reply's text then
+goes to Microsoft, as on the free voice; `fallback_local=0` in the voice config
+turns this off, and `5dive-speak --backend=openrouter` never falls back.
+
 ### Hearing speed and language on this box
 
 Only read when hearing runs locally. Left unset, whisper detects the language of

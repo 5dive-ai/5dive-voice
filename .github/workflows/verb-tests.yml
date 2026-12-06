@@ -20,6 +20,7 @@ on:
       - 'tests/verb-as-root.test.sh'
       - 'tests/speak-retry.test.sh'
       - 'tests/edge-heal.test.sh'
+      - 'tests/speak-key-fallback.test.sh'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
   push:
@@ -36,6 +37,7 @@ on:
       - 'tests/verb-as-root.test.sh'
       - 'tests/speak-retry.test.sh'
       - 'tests/edge-heal.test.sh'
+      - 'tests/speak-key-fallback.test.sh'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
 
@@ -263,6 +265,22 @@ jobs:
           line=$(sed -n 's/^ *"\(%claude ALL=(root) NOPASSWD: \)\$EDGE_HEAL_BIN \\"\\""\( > "\$tmp"\)\{0,1\}$/\1\/usr\/local\/lib\/5dive\/edge-tts-heal ""/p' voice/bin/5dive-setup-voice)
           [ -n "$line" ] || { echo "sudoers line not found in the installer"; exit 1; }
           printf '%s\n' "$line" > /tmp/heal.sudoers && sudo visudo -cf /tmp/heal.sudoers
+
+  # DIVE-9950. A reply whose OpenRouter key fails (402 once a capped key runs
+  # low) is spoken in the free voice (edge-tts), in the agent's own voice;
+  # backend stays openrouter and the next reply tries the key again. A fake
+  # OpenRouter and an edge-tts stand-in, so no network. The battery carries its
+  # own negative control (the pre-fix `openrouter) speak_openrouter || exit 1`).
+  speak-key-fallback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg, for the voice note the battery transcodes
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: the battery parses
+        run: bash -n tests/speak-key-fallback.test.sh
+      - name: a failing key costs the paid voice, not the voice note; it goes red without the fallback
+        run: bash tests/speak-key-fallback.test.sh
 
   # DIVE-7559: local-only mode (/etc/5dive/local-only). Nothing may leave the
   # office: speaking is off (both voices are online), hearing stays on this box,
