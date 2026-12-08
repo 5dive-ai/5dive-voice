@@ -22,6 +22,9 @@ on:
       - 'tests/edge-heal.test.sh'
       - 'tests/speak-key-fallback.test.sh'
       - 'tests/persona-home.test.sh'
+      - 'tests/stt-vocabulary.test.sh'
+      - 'voice/lib/5dive-transcribe.sh'
+      - 'voice/lib/whisper-service.py'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
   push:
@@ -40,6 +43,9 @@ on:
       - 'tests/edge-heal.test.sh'
       - 'tests/speak-key-fallback.test.sh'
       - 'tests/persona-home.test.sh'
+      - 'tests/stt-vocabulary.test.sh'
+      - 'voice/lib/5dive-transcribe.sh'
+      - 'voice/lib/whisper-service.py'
       - 'voice/.claude-plugin/plugin.json'
       - '.github/workflows/verb-tests.yml'
 
@@ -298,6 +304,21 @@ jobs:
         run: bash -n tests/persona-home.test.sh
       - name: the caller's own persona voice wins over a shared CLAUDE_CONFIG_DIR; red on the pre-fix lookup
         run: bash tests/persona-home.test.sh
+
+  # DIVE-10107: hearing is told the box's own words (5dive, the agents' names)
+  # as whisper's initial_prompt and OpenRouter's prompt. Staged passwd, fake
+  # services, the real whisper-service.py on a stub faster_whisper; the battery
+  # carries its own negative control (no room for names must turn arm 1 red).
+  stt-vocabulary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg, which builds the fixture note
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: the battery parses
+        run: bash -n tests/stt-vocabulary.test.sh
+      - name: the box's words reach both hearing backends; red with no room for names
+        run: bash tests/stt-vocabulary.test.sh
 
   # DIVE-7559: local-only mode (/etc/5dive/local-only). Nothing may leave the
   # office: speaking is off (both voices are online), hearing stays on this box,

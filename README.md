@@ -118,6 +118,15 @@ language (`--lang`, then `stt_language`, then the chat's) now rides to
 OpenRouter as its standard `language` field. A model that refuses the field is
 asked once more without it, so a language setting never costs a note.
 
+Hearing is told the box's own words (1.11.11, DIVE-10107). Nothing in a note's
+sound spells "5dive" or an agent's name: whisper `base` heard "5dive" as "Five
+Guys" and garbled four short notes in a row. `5dive-transcribe` now hands
+whisper a short list, "5dive" and then each agent's name, oldest first, under
+200 characters. On five test notes `base` spelled 5dive right in 5 of 5 with
+the list and 0 of 5 without, and the median time did not move. OpenRouter gets
+the same list as `prompt`; a model that refuses it is asked once more without
+it. A `whisper-service` still on older code ignores the list until it restarts.
+
 A voice reply survives a short outage of Microsoft's free voice service (1.11.3,
 DIVE-7247). The service drops calls in bursts, and `5dive-speak` used to try
 once, so one dropped call lost the voice note. It now tries 6 times, 1, 2, 4,
