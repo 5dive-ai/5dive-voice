@@ -106,6 +106,9 @@ h=$(run --help 2>&1)
 t_has "help names the ru/Ukrainian gap in the most accurate English model" "$h" "Ukrainian"
 t_has "help says the default model does cover ru" "$h" "99+ languages, ru"
 t_has "help is honest that 'local' speaking is not local" "$h" "Microsoft"
+t_has "help names the voice-replies off switch (DIVE-10905)" "$h" "sudo 5dive plugin disable voice      # the agent answers in text only"
+t_has "...and the way back on" "$h" "sudo 5dive plugin enable voice       # voice replies back on"
+t_has "...and says hearing stays on" "$h" "VOICE REPLIES OFF (text only; voice notes are still heard)"
 
 echo "== DIVE-5043: voice's own OpenRouter key wins, else the box's shared one =="
 # The REAL reader (the stub above answers the verb's arms); one scratch store.
