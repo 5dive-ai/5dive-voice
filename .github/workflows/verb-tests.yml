@@ -23,6 +23,8 @@ on:
       - 'tests/speak-key-fallback.test.sh'
       - 'tests/persona-home.test.sh'
       - 'tests/stt-vocabulary.test.sh'
+      - 'tests/video-digest.test.sh'
+      - 'voice/skills/**'
       - 'voice/lib/5dive-transcribe.sh'
       - 'voice/lib/whisper-service.py'
       - 'voice/.claude-plugin/plugin.json'
@@ -44,6 +46,8 @@ on:
       - 'tests/speak-key-fallback.test.sh'
       - 'tests/persona-home.test.sh'
       - 'tests/stt-vocabulary.test.sh'
+      - 'tests/video-digest.test.sh'
+      - 'voice/skills/**'
       - 'voice/lib/5dive-transcribe.sh'
       - 'voice/lib/whisper-service.py'
       - 'voice/.claude-plugin/plugin.json'
@@ -319,6 +323,20 @@ jobs:
         run: bash -n tests/stt-vocabulary.test.sh
       - name: the box's words reach both hearing backends; red with no room for names
         run: bash tests/stt-vocabulary.test.sh
+
+  # DIVE-10919: a video's frames and speech on one timeline, each sound piece
+  # heard on its own so a line keeps its time. The battery carries its own
+  # negative control (the pause split off -> the 0:12 line goes missing).
+  video-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg, which builds the fixture clips
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: the battery parses
+        run: bash -n tests/video-digest.test.sh && bash -n voice/lib/5dive-video-digest.sh
+      - name: tracks reported, frames and speech timed on one timeline
+        run: bash tests/video-digest.test.sh
 
   # DIVE-7559: local-only mode (/etc/5dive/local-only). Nothing may leave the
   # office: speaking is off (both voices are online), hearing stays on this box,

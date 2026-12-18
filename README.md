@@ -127,6 +127,18 @@ the list and 0 of 5 without, and the median time did not move. OpenRouter gets
 the same list as `prompt`; a model that refuses it is asked once more without
 it. A `whisper-service` still on older code ignores the list until it restarts.
 
+Your agent can watch a video (1.12.0, DIVE-10919). A model reads pictures and
+text, not an MP4, so an agent handed a video used to improvise. `5dive-video-digest
+<video>` does it in one step: it says which tracks the file has (video yes or
+no, audio yes or no), takes a frame every 2 s (or at each scene change with
+`--scenes`, at most 60) with the time in the file name and drawn in the corner,
+keeps the sound track as it came, and hears the speech with `5dive-transcribe`,
+so the box's own hearing settings apply. The sound is cut at its pauses and each
+piece is heard on its own: heard whole, whisper ran a sentence at 0:01 and one
+at 0:12 into one line, and the second sat beside the wrong frames. Silence is
+never sent. Everything lands in one `timeline.md`, frames and speech in time
+order. The `watch-video` skill tells agents to use it for any video.
+
 A voice reply survives a short outage of Microsoft's free voice service (1.11.3,
 DIVE-7247). The service drops calls in bursts, and `5dive-speak` used to try
 once, so one dropped call lost the voice note. It now tries 6 times, 1, 2, 4,
