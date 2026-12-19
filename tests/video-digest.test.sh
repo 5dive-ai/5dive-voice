@@ -18,6 +18,10 @@
 #   9. the skill and the manifest that registers it;
 #  10. NEGATIVE CONTROL: the pause split turned off (GAP 100 s, one piece) ->
 #      arm 1's second line at 0:12 is gone, so arm 1 grades the split.
+#  11. DIVE-11016: the Coverage line on every digest says what was heard and
+#      how the pictures were taken; --review catches a 0.7 s shot at 0:18.2
+#      that the default 2 s sampling misses; --checklist lists the owner's
+#      notes and the verdict form; bad review calls are refused.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,6 +50,12 @@ ff -f lavfi -i testsrc2=s=320x180:r=25:d=6 -f lavfi -i anullsrc=r=44100:cl=mono 
    -c:v libx264 -pix_fmt yuv420p -c:a aac "$T/hush.mp4"
 ff -f lavfi -i testsrc2=s=160x90:r=5:d=130 -c:v libx264 -pix_fmt yuv420p "$T/long.mp4"
 echo "not a video" > "$T/notes.txt"
+# DIVE-11016: 25 s, a 0.7 s 'table' (smptebars) at 0:18.2-0:18.9 between two
+# stretches of the same picture: no 2 s tick lands on it.
+ff -f lavfi -i testsrc2=s=320x180:r=25:d=18.2 -f lavfi -i smptebars=s=320x180:r=25:d=0.7 \
+   -f lavfi -i testsrc2=s=320x180:r=25:d=6.1 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" \
+   -map "[v]" -c:v libx264 -pix_fmt yuv420p -t 25 "$T/table.mp4"
+printf '# notes from the owner\n- No tables on screen\n\n* Logo stays top-left\nSubtitles stay readable\n' > "$T/review-checklist.md"
 
 # ---- fake 5dive-transcribe ---------------------------------------------------
 # FAKE_MODE: segments (local whisper's --json) | text (OpenRouter's json) |
@@ -122,6 +132,51 @@ run --every=2 --scenes "$T/clip.mp4"; t_eq "--every with --scenes refused" "$RC"
 run "$T/nope.mp4";                t_eq "a missing file refused" "$RC" "2"
 run "$T/notes.txt";               t_eq "a non-video refused" "$RC" "1"
 t_has "and says why" "$(cat "$T/err")" "cannot read notes.txt"
+
+
+echo "== 11. coverage, --review, --checklist (DIVE-11016) =="
+run "$T/clip.mp4"
+t_has "coverage: sound and sampling stated" "$OUTPUT" "Coverage: sound heard in full; pictures sampled every 2s (10 frames): anything on screen for less than 2s can be missed. A digest, not a continuous watch with sound."
+run "$T/mute.mp4"
+t_has "coverage: no sound said" "$OUTPUT" "Coverage: no sound: the file has no audio track"
+run --no-speech "$T/clip.mp4"
+t_has "coverage: sound not heard said" "$OUTPUT" "Coverage: sound NOT heard: (--no-speech)"
+FAKE_MODE=fail run "$T/clip.mp4"
+t_has "coverage: failed hearing said" "$OUTPUT" "Coverage: sound NOT heard: 5dive voice: the transcriber is still installing"
+run --scenes --no-speech "$T/clip.mp4"
+t_has "coverage: scene mode's blind spot said" "$OUTPUT" "pictures only at scene changes (2 frames): a change inside one shot can be missed"
+run "$T/table.mp4"
+t_eq  "default sampling misses the 0:18.2 table" "$(grep -c '^\[00:18\.[2-8]\] frame' <<<"$OUTPUT")" "0"
+t_not "no verdict form outside review" "$OUTPUT" "## Your verdict"
+run --review "$T/table.mp4"
+t_eq  "--review exit 0" "$RC" "0"
+t_eq  "--review has a frame on the table" "$(grep -c '^\[00:18\.2\] frame' <<<"$OUTPUT")" "1"
+t_has "--review frames the last second too" "$OUTPUT" "[00:24.9] frame"
+t_has "--review coverage" "$OUTPUT" "Coverage: no sound: the file has no audio track; pictures every 1s and at each scene change"
+t_has "--review prints the verdict form" "$OUTPUT" "## Your verdict (fill in and send)"
+t_has "the form quotes the coverage" "$OUTPUT" "- Coverage: no sound: the file has no audio track; pictures every 1s"
+run --review --no-speech "$T/long.mp4"
+n=$(grep -c ' frame ' <<<"$OUTPUT")
+(( n >= 130 )) && t_ok "--review is never thinned for a long video ($n)" || t_fail "--review is never thinned" "got $n"
+t_not "--review long: no cut-off" "$OUTPUT" "Stopped at"
+run --review --max-frames=5 --no-speech "$T/long.mp4"
+t_has "--review honours --max-frames and says the end has none" "$OUTPUT" "stopped at 5 frames, so the end has none"
+run --checklist="$T/review-checklist.md" --no-speech "$T/clip.mp4"
+t_has "checklist heading" "$OUTPUT" "## The owner's checklist ($T/review-checklist.md)"
+t_has "a dash line" "$OUTPUT" "- [ ] No tables on screen: pass/fail, at mm:ss"
+t_has "a star line" "$OUTPUT" "- [ ] Logo stays top-left: pass/fail, at mm:ss"
+t_has "a bare line" "$OUTPUT" "- [ ] Subtitles stay readable: pass/fail, at mm:ss"
+t_not "a comment line is not a note" "$OUTPUT" "notes from the owner: pass"
+t_has "checklist row in the verdict form" "$OUTPUT" "- Checklist: each line above, pass or fail, at mm:ss"
+run --checklist="$T/nope.md" "$T/clip.mp4";   t_eq "a missing checklist refused" "$RC" "2"
+t_has "and says which" "$(cat "$T/err")" "cannot read the checklist $T/nope.md"
+run --review --scenes "$T/clip.mp4";          t_eq "--review with --scenes refused" "$RC" "2"
+t_eq  "die prints the message only, not the exit code" "$(cat "$T/err")" "5dive video: --review already takes a frame at each scene change; drop --scenes"
+SKILL_TXT="$(cat "$ROOT/voice/skills/watch-video/SKILL.md")"
+t_has "skill: never review your own cut" "$SKILL_TXT" "Never review your own cut."
+t_has "skill: say up front when it cannot see or hear" "$SKILL_TXT" "Check you can see and hear it before you say yes to the review."
+t_has "skill: review mode with the checklist" "$SKILL_TXT" "--review --checklist=<project>/review-checklist.md"
+t_has "skill: owner notes become the checklist" "$SKILL_TXT" "## The owner's notes become the checklist"
 
 echo "== 9. the skill is shipped and registered =="
 SK="$ROOT/voice/skills/watch-video/SKILL.md"
