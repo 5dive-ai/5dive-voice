@@ -127,6 +127,19 @@ the list and 0 of 5 without, and the median time did not move. OpenRouter gets
 the same list as `prompt`; a model that refuses it is asked once more without
 it. A `whisper-service` still on older code ignores the list until it restarts.
 
+A video review says what it covered (1.13.0, DIVE-11016). A cut passed an
+agent's review with a table on screen at 0:18 of 0:25: the reviewer heard all
+the sound but saw a frame every 2 s, and none landed on it. Every digest now
+ends its header with a Coverage line: sound heard in full or not, how the
+pictures were taken and what that can miss, and that a digest is not a
+continuous watch. `--review` takes a frame at least every second AND at each
+scene change across the whole video (never thinned for length), and prints a
+verdict form that starts with the Coverage line. `--checklist=<file>` prints the
+owner's standing notes for the project under the timeline, each to be checked
+with a time. The `watch-video` skill tells a reviewer never to review its own
+cut, to say up front when it cannot see or hear the cut, and to turn each
+recurring owner note into a line of the project's `review-checklist.md`.
+
 Your agent can watch a video (1.12.0, DIVE-10919). A model reads pictures and
 text, not an MP4, so an agent handed a video used to improvise. `5dive-video-digest
 <video>` does it in one step: it says which tracks the file has (video yes or
