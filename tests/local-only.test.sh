@@ -97,7 +97,7 @@ case "\$1" in
 esac
 STUB
 chmod +x "$V/bin/edge-tts" "$V/bin/pip"
-heal() { : > "$T/pip-installs"; rm -rf "$T/state"; FIVE_LOCAL_ONLY_FILE="$1" VOICE_VENV="$V" VOICE_HEAL_STATE="$T/state/heal" bash "$HEAL" 2>/dev/null; }
+heal() { : > "$T/pip-installs"; rm -rf "$T/state"; FIVE_LOCAL_ONLY_FILE="$1" VOICE_VENV="$V" VOICE_HEAL_STATE="$T/state/heal" EDGE_TTS_LOCK="$ROOT/voice/lib/edge-tts.lock" bash "$HEAL" 2>/dev/null; }
 heal "$NOFLAG"
 t_eq "flag absent: pip ran (control)" "$(calls "$T/pip-installs")" "1"
 heal "$FLAG"; rc=$?
@@ -108,8 +108,8 @@ echo "== setup: no edge-tts under local-only =="
 pipstep=$(sed -n '/^step_pip() {/,/^}/p' "$ROOT/voice/bin/5dive-setup-voice")
 branch=$(sed -n '/local-only/,/return 0/p' <<<"$pipstep")
 t_has "the pip step has a local-only branch" "$branch" 'install --quiet --upgrade faster-whisper'
-[[ "$branch" != *edge-tts\>=* ]] && t_ok "... which installs no edge-tts" || t_fail "... which installs no edge-tts" "$branch"
-[[ $(grep -n 'FIVE_LOCAL_ONLY_FILE' <<<"$pipstep" | head -1 | cut -d: -f1) -lt $(grep -n "'edge-tts>=" <<<"$pipstep" | head -1 | cut -d: -f1) ]] \
+[[ "$branch" != *EDGE_TTS_LOCK* ]] && t_ok "... which installs no edge-tts" || t_fail "... which installs no edge-tts" "$branch"
+[[ $(grep -n 'FIVE_LOCAL_ONLY_FILE' <<<"$pipstep" | head -1 | cut -d: -f1) -lt $(grep -n 'EDGE_TTS_LOCK' <<<"$pipstep" | head -1 | cut -d: -f1) ]] \
   && t_ok "... and it comes before the edge-tts install" || t_fail "... and it comes before the edge-tts install"
 
 echo "== the verb's status =="
