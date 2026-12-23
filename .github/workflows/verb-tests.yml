@@ -360,3 +360,33 @@ jobs:
           fi
           cp /tmp/speak.orig voice/lib/5dive-speak.sh
           echo "negative control held"
+
+  # DIVE-11348: the lock is installed for real on every Python it claims. 1.13.1
+  # left out a package only 3.10 needs, so voice never installed on Ubuntu 22.04.
+  edge-lock:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: the locked edge-tts installs and runs
+        run: |
+          python -m venv /tmp/v
+          /tmp/v/bin/pip install --quiet --require-hashes -r voice/lib/edge-tts.lock
+          /tmp/v/bin/edge-tts --version
+      # NEGATIVE CONTROL: the 1.13.1 lock (no async-timeout) must be refused on 3.10.
+      - name: ...and it goes RED on the lock without the 3.10 package
+        if: matrix.python == '3.10'
+        run: |
+          sed '/^async-timeout==/,/--hash/d' voice/lib/edge-tts.lock > /tmp/old.lock
+          cmp -s /tmp/old.lock voice/lib/edge-tts.lock && { echo "MUTATION DID NOT LAND — the arm is vacuous"; exit 1; }
+          python -m venv /tmp/w
+          if /tmp/w/bin/pip install --quiet --require-hashes -r /tmp/old.lock; then
+            echo "pip took a lock with a package missing — this job grades nothing"; exit 1
+          fi
+          echo "negative control held"

@@ -6,14 +6,13 @@ Raise the pin when Microsoft's voice service refuses the current edge-tts:
 
     python3 scripts/edge-tts-lock.py edge-tts==7.4.2 > voice/lib/edge-tts.lock
 
-then bump the plugin version. Boxes take it with the next plugin upgrade.
+(needs uv: https://docs.astral.sh/uv/) then bump the plugin version. Boxes take it with the next plugin upgrade.
 Covers Python 3.10 to 3.14 on x86_64 and aarch64 Linux.
 """
 import json
 import re
 import subprocess
 import sys
-import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,16 +20,16 @@ PYS = ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
 
 def resolve(py):
-    with tempfile.TemporaryDirectory() as d:
-        out = d + "/report.json"
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--dry-run", "--quiet", "--ignore-installed",
-             "--disable-pip-version-check", "--only-binary=:all:", "--python-version", py,
-             "--target", d + "/t", "--report", out, sys.argv[1]],
-            check=True, stdout=sys.stderr)
-        with open(out) as f:
-            rep = json.load(f)
-    return {i["metadata"]["name"].lower().replace("_", "-"): i["metadata"]["version"] for i in rep["install"]}
+    """What a real Python `py` needs. uv reads the "only below 3.11" conditions for
+    `py`; pip --python-version reads them for the Python that runs it, and so left
+    out async-timeout, which 3.10 (Ubuntu 22.04) needs (DIVE-11348)."""
+    out = subprocess.run(
+        ["uv", "pip", "compile", "--quiet", "--no-header", "--no-annotate", "--no-config",
+         "--only-binary", ":all:", "--python-platform", "linux", "--python-version", py, "-"],
+        input=sys.argv[1], text=True, check=True, stdout=subprocess.PIPE).stdout
+    pins = dict(line.split("==") for line in out.split())
+    assert pins, f"nothing resolved for Python {py}"
+    return pins
 
 
 def ours(name):

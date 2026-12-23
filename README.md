@@ -184,7 +184,8 @@ refusal is not waited out like a burst: it goes straight to that install.
 edge-tts is pinned (1.13.1, DIVE-11187): `voice/lib/edge-tts.lock` names one
 version of it and of each package it needs, with hashes, and pip refuses any
 other file. When Microsoft refuses the pinned one, raise it with
-`scripts/edge-tts-lock.py` and release. Setup installs the small helper that does this,
+`scripts/edge-tts-lock.py` and release. CI installs the file on every Python it
+covers, 3.10 (Ubuntu 22.04) to 3.14 (1.13.2, DIVE-11348). Setup installs the small helper that does this,
 `/usr/local/lib/5dive/edge-tts-heal`, and one sudoers line that lets any agent
 on the box run it, with no arguments.
 
