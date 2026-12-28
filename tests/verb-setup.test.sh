@@ -169,9 +169,10 @@ vf=@VF@
 echo "venv-python $*" >> "$vf/calls.log"
 [[ "$*" == "-m ensurepip"* && -e "$vf/ensurepip" ]] && cp "$vf/venvpip" "$(dirname "$0")/pip"
 FAKEPY
-printf '#!/usr/bin/env bash\necho "pip $*" >> @VF@/calls.log\n' > "$VF/venvpip"
+printf '#!/usr/bin/env bash\necho "pip $*" >> @VF@/calls.log\nmkdir -p @VF@/venv/lib/pkg; echo x > @VF@/venv/lib/pkg/m.py\n' > "$VF/venvpip"
 printf '#!/usr/bin/env bash\necho "apt-get $*" >> @VF@/calls.log\n[[ "$*" == *"install -y -qq python3-venv"* ]] && touch @VF@/ensurepip\nexit 0\n' > "$VF/bin/apt-get"
-printf '#!/usr/bin/env bash\n[[ "$1" == -u ]] && shift 2\n[[ "$1" == -- ]] && shift\nexec "$@"\n' > "$VF/bin/runuser"
+# The switch to claude sets umask 002, as pam_umask can on a box (DIVE-11955).
+printf '#!/usr/bin/env bash\n[[ "$1" == -u ]] && shift 2\n[[ "$1" == -- ]] && shift\numask 002\nexec "$@"\n' > "$VF/bin/runuser"
 sed -i "s#@VF@#$VF#g" "$VF/bin/python3" "$VF/venvpython" "$VF/venvpip" "$VF/bin/apt-get"
 chmod 755 "$VF/bin/"* "$VF/venvpython" "$VF/venvpip"
 venv_run() {  # <ensurepip: yes|no> -> runs step_pip once against $VF/venv in a subshell
@@ -195,6 +196,10 @@ t_has "...python3-venv is installed first" "$calls" "apt-get install -y -qq pyth
 t_has "...the venv is recreated over the half-made directory" "$calls" "python3 -m venv --clear $VF/venv"
 t_has "...and faster-whisper is installed into it" "$calls" "pip install --quiet --upgrade faster-whisper av<19"
 t_has "...and edge-tts from the hash-locked file, nothing newer (DIVE-11187)" "$calls" "pip install --quiet --require-hashes -r $VF/edge-tts.lock"
+# DIVE-11955: every agent is in group claude, and claude has sudo.
+t_eq  "NOTHING IN A NEW VENV IS WRITABLE BY THE GROUP, though the switch to claude sets umask 002" \
+  "$([[ -e "$VF/venv/lib/pkg/m.py" ]] && find "$VF/venv/bin" "$VF/venv/lib/pkg" -perm /022)" ""
+[[ -e "$VF/venv/lib/pkg/m.py" ]] && t_ok "...and pip did write into it" || t_fail "...and pip did write into it" "no file"
 # A venv whose python works but whose pip is gone gets pip back in place, and
 # keeps whatever is installed in it.
 rm -rf "$VF/venv"; mkdir -p "$VF/venv/bin"; cp "$VF/venvpython" "$VF/venv/bin/python"; touch "$VF/venv/kept"
