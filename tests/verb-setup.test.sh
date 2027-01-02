@@ -154,6 +154,7 @@ cat > "$VF/bin/python3" <<'FAKEPY'
 #!/usr/bin/env bash
 vf=@VF@
 echo "python3 $*" >> "$vf/calls.log"
+[[ "$1" == -I ]] && shift   # isolated mode (DIVE-12320)
 if [[ "$1" == -c ]]; then [[ -e "$vf/ensurepip" ]]; exit; fi
 if [[ "$1 $2" == "-m venv" ]]; then
   shift 2
@@ -193,7 +194,7 @@ venv_run no; rc=$?
 calls="$(cat "$VF/calls.log" 2>/dev/null)"
 t_eq  "A VENV DIRECTORY WITH NO pip IS REBUILT: step_pip exits 0" "$rc" "0"
 t_has "...python3-venv is installed first" "$calls" "apt-get install -y -qq python3-venv"
-t_has "...the venv is recreated over the half-made directory" "$calls" "python3 -m venv --clear $VF/venv"
+t_has "...the venv is recreated over the half-made directory" "$calls" "python3 -I -m venv --clear $VF/venv"
 t_has "...and faster-whisper is installed into it" "$calls" "pip install --quiet --upgrade faster-whisper av<19"
 t_has "...and edge-tts from the hash-locked file, nothing newer (DIVE-11187)" "$calls" "pip install --quiet --require-hashes -r $VF/edge-tts.lock"
 # DIVE-11955: every agent is in group claude, and claude has sudo.
